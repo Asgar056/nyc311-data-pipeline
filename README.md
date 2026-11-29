@@ -10,11 +10,11 @@ Course: Data Engineering, Fall 2026 (team project).
 
 | Member | GitHub | Role |
 |---|---|---|
-| Asgar Mammadov | [Asgar056](https://github.com/Asgar056) | Sole author: ingestion, validation and silver, database schema, gold and SCD2, performance, Docker, CI/CD, orchestration, failure testing |
+| Asgar Mammadov | [Asgar056](https://github.com/Asgar056) | Author: ingestion, validation and silver, database schema, gold and SCD2, performance, Docker, CI/CD, orchestration, failure testing |
+| Elman | [Elman25](https://github.com/Elman25) | Joined after the initial implementation; added stale-run cleanup for killed pipeline processes (`mark_stale_runs`) and its test — see PR #9 |
 
-The assignment asks for a team of three. The project was completed individually, so all three roles
-were covered by one person. Because of that, code review was done as self-review comments on the pull
-requests, and the branch protection rule does not require approvals (an author cannot approve their own PR).
+The assignment asks for a team of three. The initial implementation was completed individually, so all three roles
+were covered by one person, with a later contribution from a second team member (see Team table above).
 
 ## Architecture
 
