@@ -97,3 +97,23 @@ def test_scd2_closes_old_version_on_rename(db):
     assert [r[0] for r in rows] == ["Old Name", "New Name"]
     assert [r[1] for r in rows] == [False, True]
     assert rows[0][2] is not None and rows[1][2] is None
+
+
+def test_stale_runs_are_marked_failed(db):
+    from src.pipeline import mark_stale_runs
+
+    with db.cursor() as cur:
+        cur.execute(
+            "INSERT INTO ops.run_history (mode, window_start, window_end, started_at) VALUES "
+            "('incremental', now(), now(), now() - interval '10 hours'), "
+            "('backfill',    now(), now(), now() - interval '10 hours'), "
+            "('incremental', now(), now(), now() - interval '1 hour')"
+        )
+    assert mark_stale_runs(hours=6) == 1
+    with db.cursor() as cur:
+        cur.execute("SELECT mode, status FROM ops.run_history ORDER BY run_id")
+        assert cur.fetchall() == [
+            ("incremental", "failed"),
+            ("backfill", "running"),
+            ("incremental", "running"),
+        ]
