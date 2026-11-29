@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16
+    env_file: .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pipeline:
+    build: .
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    # Nümunə: docker compose run --rm pipeline python -m src.ingest --start 2024-01-01 --end 2024-02-01
+    command: ["python", "-m", "src.ingest"]
+
+  # Orkestrasiya: hər gün SCHEDULE_HOUR:SCHEDULE_MINUTE-da ingest -> silver -> gold
+  scheduler:
+    build: .
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    command: ["python", "-m", "src.scheduler"]
+    profiles: ["scheduler"]
+
+volumes:
+  pgdata:
