@@ -1,0 +1,46 @@
+DROP TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 733633
+ANALYZE
+                                                                                QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=5849.81..5849.82 rows=1 width=8) (actual time=16.558..18.551 rows=1 loops=1)
+   Buffers: shared hit=2542
+   ->  Gather  (cost=5849.69..5849.80 rows=1 width=8) (actual time=16.420..18.544 rows=2 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=2542
+         ->  Partial Aggregate  (cost=4849.69..4849.70 rows=1 width=8) (actual time=13.479..13.480 rows=1 loops=2)
+               Buffers: shared hit=2542
+               ->  Parallel Seq Scan on fact_requests_p2023_02 fact_requests_part  (cost=0.00..4520.02 rows=131868 width=0) (actual time=0.007..9.566 rows=112088 loops=2)
+                     Filter: ((created_date_key >= 20230201) AND (created_date_key <= 20230228))
+                     Buffers: shared hit=2542
+ Planning:
+   Buffers: shared hit=85
+ Planning Time: 0.314 ms
+ Execution Time: 18.587 ms
+(15 rows)
+
+                                                                                  QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=5200.46..5200.47 rows=1 width=8) (actual time=8.371..9.966 rows=1 loops=1)
+   Buffers: shared hit=196
+   ->  Gather  (cost=5200.25..5200.46 rows=2 width=8) (actual time=8.192..9.958 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=196
+         ->  Partial Aggregate  (cost=4200.25..4200.26 rows=1 width=8) (actual time=6.414..6.415 rows=1 loops=3)
+               Buffers: shared hit=196
+               ->  Parallel Index Only Scan using ix_fact_created_date on fact_requests  (cost=0.42..3965.74 rows=93803 width=0) (actual time=0.021..3.816 rows=74725 loops=3)
+                     Index Cond: ((created_date_key >= 20230201) AND (created_date_key <= 20230228))
+                     Heap Fetches: 0
+                     Buffers: shared hit=196
+ Planning Time: 0.097 ms
+ Execution Time: 9.989 ms
+(14 rows)

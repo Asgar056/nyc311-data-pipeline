@@ -1,0 +1,120 @@
+                                                                            QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=13268.11..13268.80 rows=274 width=25) (actual time=50.200..52.384 rows=126 loops=1)
+   Sort Key: (count(*)) DESC
+   Sort Method: quicksort  Memory: 31kB
+   Buffers: shared hit=7234 read=1136
+   ->  Finalize GroupAggregate  (cost=13187.60..13257.02 rows=274 width=25) (actual time=49.939..52.237 rows=126 loops=1)
+         Group Key: c.complaint_type
+         Buffers: shared hit=7231 read=1136
+         ->  Gather Merge  (cost=13187.60..13251.54 rows=548 width=25) (actual time=49.933..52.186 rows=325 loops=1)
+               Workers Planned: 2
+               Workers Launched: 2
+               Buffers: shared hit=7231 read=1136
+               ->  Sort  (cost=12187.58..12188.26 rows=274 width=25) (actual time=42.066..42.072 rows=108 loops=3)
+                     Sort Key: c.complaint_type
+                     Sort Method: quicksort  Memory: 30kB
+                     Buffers: shared hit=7231 read=1136
+                     Worker 0:  Sort Method: quicksort  Memory: 30kB
+                     Worker 1:  Sort Method: quicksort  Memory: 30kB
+                     ->  Partial HashAggregate  (cost=12173.74..12176.48 rows=274 width=25) (actual time=41.947..41.958 rows=108 loops=3)
+                           Group Key: c.complaint_type
+                           Batches: 1  Memory Usage: 45kB
+                           Buffers: shared hit=7215 read=1136
+                           Worker 0:  Batches: 1  Memory Usage: 45kB
+                           Worker 1:  Batches: 1  Memory Usage: 45kB
+                           ->  Hash Join  (cost=8.17..12155.76 rows=3597 width=17) (actual time=27.286..41.545 rows=2823 loops=3)
+                                 Hash Cond: (f.complaint_type_key = c.complaint_type_key)
+                                 Buffers: shared hit=7215 read=1136
+                                 ->  Parallel Seq Scan on fact_requests f  (cost=0.00..12138.01 rows=3597 width=4) (actual time=27.129..41.042 rows=2823 loops=3)
+                                       Filter: (created_date_key = 20230215)
+                                       Rows Removed by Filter: 241722
+                                       Buffers: shared hit=7181 read=1136
+                                 ->  Hash  (cost=4.74..4.74 rows=274 width=21) (actual time=0.084..0.085 rows=189 loops=3)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                                       Buffers: shared hit=6
+                                       ->  Seq Scan on dim_complaint_type c  (cost=0.00..4.74 rows=274 width=21) (actual time=0.028..0.040 rows=189 loops=3)
+                                             Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=243 read=9
+ Planning Time: 3.304 ms
+ Execution Time: 52.850 ms
+(39 rows)
+
+                                                                           QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=13202.08..13202.09 rows=1 width=8) (actual time=29.465..31.850 rows=1 loops=1)
+   Buffers: shared hit=7414 read=1040
+   ->  Gather  (cost=13201.87..13202.08 rows=2 width=32) (actual time=29.283..31.843 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=7414 read=1040
+         ->  Partial Aggregate  (cost=12201.87..12201.88 rows=1 width=32) (actual time=26.416..26.418 rows=1 loops=3)
+               Buffers: shared hit=7414 read=1040
+               ->  Hash Join  (cost=12.44..12201.86 rows=3 width=8) (actual time=1.089..26.391 rows=106 loops=3)
+                     Hash Cond: (f.complaint_type_key = c.complaint_type_key)
+                     Buffers: shared hit=7414 read=1040
+                     ->  Hash Join  (cost=7.00..12193.87 rows=958 width=12) (actual time=0.110..26.214 rows=932 loops=3)
+                           Hash Cond: (f.location_key = l.location_key)
+                           Buffers: shared hit=7286 read=1040
+                           ->  Parallel Seq Scan on fact_requests f  (cost=0.00..11373.80 rows=305680 width=16) (actual time=0.014..12.102 rows=244544 loops=3)
+                                 Buffers: shared hit=7277 read=1040
+                           ->  Hash  (cost=6.99..6.99 rows=1 width=4) (actual time=0.028..0.028 rows=1 loops=3)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 Buffers: shared hit=9
+                                 ->  Seq Scan on dim_location l  (cost=0.00..6.99 rows=1 width=4) (actual time=0.010..0.026 rows=1 loops=3)
+                                       Filter: (incident_zip = '10001'::text)
+                                       Rows Removed by Filter: 318
+                                       Buffers: shared hit=9
+                     ->  Hash  (cost=5.43..5.43 rows=1 width=4) (actual time=0.026..0.026 rows=1 loops=3)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=6
+                           ->  Seq Scan on dim_complaint_type c  (cost=0.00..5.43 rows=1 width=4) (actual time=0.011..0.017 rows=1 loops=3)
+                                 Filter: (complaint_type = 'Noise - Residential'::text)
+                                 Rows Removed by Filter: 188
+                                 Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=72 read=6
+ Planning Time: 1.562 ms
+ Execution Time: 31.892 ms
+(34 rows)
+
+                                                                QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=23045.24..23045.25 rows=1 width=8) (actual time=272.222..274.069 rows=1 loops=1)
+   Buffers: shared read=17456
+   ->  Gather  (cost=23045.03..23045.24 rows=2 width=8) (actual time=271.998..274.063 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared read=17456
+         ->  Partial Aggregate  (cost=22045.03..22045.04 rows=1 width=8) (actual time=269.800..269.801 rows=1 loops=3)
+               Buffers: shared read=17456
+               ->  Parallel Seq Scan on requests  (cost=0.00..22041.21 rows=1528 width=0) (actual time=142.233..269.696 rows=2823 loops=3)
+                     Filter: (date_trunc('day'::text, created_date) = '2023-02-15'::date)
+                     Rows Removed by Filter: 241722
+                     Buffers: shared read=17456
+ Planning:
+   Buffers: shared hit=18 read=2
+ Planning Time: 0.950 ms
+ Execution Time: 274.112 ms
+(16 rows)
+
+                                                               QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=23051.32..23051.33 rows=1 width=8) (actual time=20.387..21.612 rows=1 loops=1)
+   Buffers: shared hit=96 read=17360
+   ->  Gather  (cost=23051.10..23051.31 rows=2 width=8) (actual time=20.305..21.608 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=96 read=17360
+         ->  Partial Aggregate  (cost=22051.10..22051.11 rows=1 width=8) (actual time=18.376..18.377 rows=1 loops=3)
+               Buffers: shared hit=96 read=17360
+               ->  Parallel Seq Scan on requests  (cost=0.00..22041.21 rows=3959 width=0) (actual time=8.851..18.280 rows=2823 loops=3)
+                     Filter: ((created_date >= '2023-02-15'::date) AND (created_date < '2023-02-16'::date))
+                     Rows Removed by Filter: 241722
+                     Buffers: shared hit=96 read=17360
+ Planning:
+   Buffers: shared hit=15
+ Planning Time: 0.083 ms
+ Execution Time: 21.628 ms
+(16 rows)
