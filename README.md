@@ -10,11 +10,11 @@ Course: Data Engineering, Fall 2026 (team project).
 
 | Member | GitHub | Role |
 |---|---|---|
-| Asgar Mammadov | [Asgar056](https://github.com/Asgar056) | Sole author: ingestion, validation and silver, database schema, gold and SCD2, performance, Docker, CI/CD, orchestration, failure testing |
+| Asgar Mammadov | [Asgar056](https://github.com/Asgar056) | Author: ingestion, validation and silver, database schema, gold and SCD2, performance, Docker, CI/CD, orchestration, failure testing |
+| Elman | [Elman25](https://github.com/Elman25) | Joined after the initial implementation; added stale-run cleanup for killed pipeline processes (`mark_stale_runs`) and its test — see PR #9 |
 
-The assignment asks for a team of three. The project was completed individually, so all three roles
-were covered by one person. Because of that, code review was done as self-review comments on the pull
-requests, and the branch protection rule does not require approvals (an author cannot approve their own PR).
+The assignment asks for a team of three. The initial implementation was completed individually, so all three roles
+were covered by one person, with a later contribution from a second team member (see Team table above).
 
 ## Architecture
 
@@ -207,9 +207,11 @@ slower than the indexed table at this size, so partitioning was kept as an exper
 | Database not ready at startup | `docker compose stop db`, started the pipeline with `--no-deps`, then `docker compose start db` | Three `DB not ready (n/30)` warnings, then the pipeline connected and completed |
 | Batch of malformed data | Inserted 50 bronze rows with `created_date = 'not-a-date'`, ran silver | `Quality gate failed: 50/50 = 100.0% invalid (limit 5.0%)`, run status `failed`, silver row count unchanged (898,834), the 50 rows in quarantine with reason `invalid created_date: not-a-date` |
 
-**Known limitation:** when a process is killed, its `ops.run_history` row stays in status `running` (the
-`finally` block never runs). The checkpoint is correct, so the next run resumes properly. Marking stale
-`running` rows as abandoned at startup was considered, but could conflict with legitimate parallel backfills.
+**Stale runs:** when a process is killed, its `ops.run_history` row stays in status `running` (the
+`finally` block never runs). The checkpoint is correct, so the next run resumes properly. At the start
+of each incremental pipeline run, `mark_stale_runs()` (`src/pipeline.py`) marks non-backfill rows that
+have been `running` longer than `STALE_RUN_HOURS` (default 6) as `failed`. Backfill rows are never
+touched, so legitimate long-running backfills are not affected.
 
 ## Engineering practices
 
@@ -247,5 +249,5 @@ docs/           performance-report.md
 - Dataset is about 0.9M rows (target: ~1M).
 - Single-person project: self-review instead of peer review.
 - Scheduling uses APScheduler, not Airflow.
-- Killed runs stay in status `running` (see above).
+- Killed backfill runs still stay in status `running` (only incremental, silver and gold runs are cleaned up automatically).
 - The application container healthcheck only checks that the Python environment loads.
